@@ -2,27 +2,41 @@ package com.taskify.todo.models;
 
 import lombok.*;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 @Document(collection = "users")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 public class User {
 
     @Id
-    private String id;                  // MongoDB ID
+    private String id;
 
-    private String username;            // display name
-    private String email;               // login email (unique)
-    private String password;            // hashed password
+    private String username;
 
-    private String bio;                 // optional
+    @Indexed(unique = true)
+    private String email;
 
-    private LocalDateTime createdAt;    // account created time
-    private LocalDateTime updatedAt;    // last update
+    private String password;
 
-    private Boolean active;           // active/disabled account
+    private String bio;
+
+    @Builder.Default
+    private Set<String> roles = new HashSet<>();
+
+    @Builder.Default
+    private LocalDateTime createdAt = LocalDateTime.now();
+
+    @Builder.Default
+    private LocalDateTime updatedAt = LocalDateTime.now();
+
+    @Builder.Default
+    private Boolean active = true;
 }
