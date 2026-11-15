@@ -10,7 +10,7 @@ public record UserResponseDTO(
       String email,
       String bio,
       Set<String> roles,
-      boolean active,
+      Boolean active,
       LocalDateTime createdAt,
       LocalDateTime updatedAt
 ) {
