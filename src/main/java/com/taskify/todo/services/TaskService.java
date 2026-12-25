@@ -4,11 +4,15 @@ import com.taskify.todo.dtos.TaskDTOs.TaskDescriptionDTO;
 import com.taskify.todo.dtos.TaskDTOs.TaskRequestDTO;
 import com.taskify.todo.dtos.TaskDTOs.TaskResponseDTO;
 import com.taskify.todo.dtos.TaskDTOs.UpdateTaskRequestDTO;
+import com.taskify.todo.dtos.taskFeedbackDTOs.TaskFeedbackSummaryDTO;
 import com.taskify.todo.exception.InvalidCredentialsException;
 import com.taskify.todo.models.Task;
 import com.taskify.todo.models.TaskDescription;
+import com.taskify.todo.models.TaskFeedback.FeedbackEvaluation;
+import com.taskify.todo.models.TaskFeedback.TaskFeedback;
 import com.taskify.todo.models.TaskStatus;
 import com.taskify.todo.models.User;
+import com.taskify.todo.repositorys.TaskFeedbackRepo;
 import com.taskify.todo.repositorys.TaskRepo;
 import com.taskify.todo.repositorys.UserRepo;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +24,8 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +33,7 @@ public class TaskService {
 
     private final TaskRepo taskRepo;
     private final UserRepo userRepo;
+    private final TaskFeedbackRepo taskFeedbackRepo;
 
 
     private User findAuthenticatedUser() {
@@ -72,7 +79,8 @@ public class TaskService {
                 saveTask.getDueDate(),
                 saveTask.isNotificationEnabled(),
                 saveTask.getCreatedAt(),
-                saveTask.getUpdatedAt()
+                saveTask.getUpdatedAt(),
+                null
         );
     }
 
@@ -95,7 +103,8 @@ public class TaskService {
                 task.getDueDate(),
                 task.isNotificationEnabled(),
                 task.getCreatedAt(),
-                task.getUpdatedAt()
+                task.getUpdatedAt(),
+                null
         );
     }
 
@@ -125,7 +134,8 @@ public class TaskService {
                 task.getDueDate(),
                 task.isNotificationEnabled(),
                 task.getCreatedAt(),
-                task.getUpdatedAt()
+                task.getUpdatedAt(),
+                null
         ));
 
     }
@@ -146,17 +156,53 @@ public class TaskService {
                 CompletedStatus,
                 pageable);
 
-        return tasks.map(task -> new TaskResponseDTO(
-                task.getId(),
-                task.getTitle(),
-                toTaskDescriptionDTO(task.getDescription()),
-                task.getStatus(),
-                task.getPriority(),
-                task.getDueDate(),
-                task.isNotificationEnabled(),
-                task.getCreatedAt(),
-                task.getUpdatedAt()
-        ));
+        List<String> taskIds = tasks.getContent()
+                .stream()
+                .map(Task::getId)
+                .toList();
+
+        List<TaskFeedback> taskFeedbacks = taskFeedbackRepo.
+                findByUserIdAndTaskIdIn(user.getId(), taskIds);
+
+        // changing the list to map for faster searching
+        Map<String,TaskFeedback> feedbackMap = taskFeedbacks
+                .stream()
+                .collect(Collectors.toMap(
+                        TaskFeedback::getTaskId,
+                        feedback -> feedback
+                ));
+
+        return tasks.map(task -> {
+
+            TaskFeedback feedback = feedbackMap.get(task.getId());
+
+            TaskFeedbackSummaryDTO feedbackDTO = null;
+
+            if (feedback != null && feedback.getEvaluation() != null) {
+
+                FeedbackEvaluation evaluation = feedback.getEvaluation();
+
+                feedbackDTO = new TaskFeedbackSummaryDTO(
+                        evaluation.getStrengths(),
+                        evaluation.getAreasForImprovement(),
+                        evaluation.getSuggestions(),
+                        evaluation.getOverallFeedback()
+                );
+            }
+
+            return new TaskResponseDTO(
+                    task.getId(),
+                    task.getTitle(),
+                    toTaskDescriptionDTO(task.getDescription()),
+                    task.getStatus(),
+                    task.getPriority(),
+                    task.getDueDate(),
+                    task.isNotificationEnabled(),
+                    task.getCreatedAt(),
+                    task.getUpdatedAt(),
+                    feedbackDTO
+            );
+        });
 
     }
 
@@ -216,7 +262,8 @@ public class TaskService {
                 savedTask.getDueDate(),
                 savedTask.isNotificationEnabled(),
                 savedTask.getCreatedAt(),
-                savedTask.getUpdatedAt()
+                savedTask.getUpdatedAt(),
+                null
         );
     }
 

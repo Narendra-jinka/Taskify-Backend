@@ -129,6 +129,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.taskify.todo.config.GeminiProperties;
 import com.taskify.todo.dtos.responseDtos.GeneratedTaskDescriptionResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestClient;
@@ -137,6 +138,7 @@ import java.util.List;
 import java.util.Map;
 
 @Service
+@RequiredArgsConstructor
 public class TaskDescriptionGeneratorService {
 
     /*
@@ -159,16 +161,6 @@ public class TaskDescriptionGeneratorService {
     private final RestClient geminiRestClient;
     private final GeminiProperties properties;
     private final ObjectMapper objectMapper;
-
-    public TaskDescriptionGeneratorService(
-            RestClient geminiRestClient,
-            GeminiProperties properties,
-            ObjectMapper objectMapper) {
-
-        this.geminiRestClient = geminiRestClient;
-        this.properties = properties;
-        this.objectMapper = objectMapper;
-    }
 
     public GeneratedTaskDescriptionResponse generate(String input) {
 
